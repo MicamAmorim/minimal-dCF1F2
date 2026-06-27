@@ -33,10 +33,10 @@ EXTERNAL_PATH_3         = fullfile(repo_root, 'NeuroInpired', 'NEFCI', 'src', 'e
 
 safe_addpath(KITT_COMP_MEASURES_PATH);
 safe_addpath(KITT_IMP_PATH);
-safe_addpath(EXTERNAL_PATH_1);
+  % safe_addpath(EXTERNAL_PATH_1); % pasta external nao existe na raiz
 safe_addpath(EXTERNAL_PATH_2);
 safe_addpath(EXTERNAL_PATH_3);
-addpath(genpath(repo_root));
+  % addpath(genpath(repo_root)); % DESATIVADO: lento no Octave
 
 %% PATHS
 if nargin < 1 || isempty(dataset_root)
@@ -289,7 +289,7 @@ for im = 1:numel(img_files)
                 if canny_table_out
                     [~, cannyBin] = getBoundaries(tmpFeat.imgFeat, inf);
                     res = ComparisonResiduals('ejBCM-F', logical(cannyBin/255), gtImg, 0.025);
-                    res = sortrows(res, size(res,2), 'descend');
+                    res = sortrows_desc(res, size(res,2));
 
                     canny_all{end+1} = make_result_struct(sm_par, 'N/A', 'N/A', ...
                         'Canny_Base', ca_par, 'N/A', img_base, res(1,:), thr);
@@ -364,7 +364,7 @@ for im = 1:numel(img_files)
 
                                     imgBdry = logical(imBdry / 255);
                                     resAgg  = ComparisonResiduals('ejBCM-F', imgBdry, gtImg, 0.025);
-                                    resAgg  = sortrows(resAgg, size(resAgg,2), 'descend');
+                                    resAgg  = sortrows_desc(resAgg, size(resAgg,2));
 
                                     save_result_mat(res_file, resAgg);
                                 end
@@ -498,7 +498,7 @@ function save_result_mat(fpath, resAgg)
 end
 
 function s = escape_quotes(s)
-    s = strrep(s, , '');
+    s = strrep(s, '''''', '');
 end
 
 function st = make_result_struct(smooth, T_norm1, T_norm2, aggFun, colorAgg, diss, File, Residuals, thr)
@@ -542,35 +542,29 @@ function print_eta(current_img, total_imgs, start_time, img_base)
         eta_str = sprintf('%.2f horas', remaining_sec / 3600);
     end
 
-    fprintf('[FASE 2] Imagem %d/%d: %s | ETA: %s
-', current_img, total_imgs, img_base, eta_str);
+    fprintf('[FASE 2] Imagem %d/%d: %s | ETA: %s\n', current_img, total_imgs, img_base, eta_str);
 end
 
 function logErrorToFile(file_path, msg)
     fid = fopen(file_path, 'a');
     if fid > 0
-        fprintf(fid, '%s
-', msg);
+        fprintf(fid, '%s\n', msg);
         fclose(fid);
     end
-    fprintf(2, '%s
-', msg);
+    fprintf(2, '%s\n', msg);
 end
 
 function write_results_csv(fpath, arr, include_thr)
     fid = fopen(fpath, 'w');
     if fid < 0
-        fprintf(2, 'Nao foi possivel escrever CSV: %s
-', fpath);
+        fprintf(2, 'Nao foi possivel escrever CSV: %s\n', fpath);
         return;
     end
 
     if include_thr
-        fprintf(fid, 'smooth,thr,T_norm1,T_norm2,aggFun,colorAgg,diss,File,Prec,Rec,F
-');
+        fprintf(fid, 'smooth,thr,T_norm1,T_norm2,aggFun,colorAgg,diss,File,Prec,Rec,F\n');
     else
-        fprintf(fid, 'smooth,T_norm1,T_norm2,aggFun,colorAgg,diss,File,Prec,Rec,F
-');
+        fprintf(fid, 'smooth,T_norm1,T_norm2,aggFun,colorAgg,diss,File,Prec,Rec,F\n');
     end
 
     for i = 1:numel(arr)
@@ -585,15 +579,13 @@ function write_results_csv(fpath, arr, include_thr)
         end
 
         if include_thr
-            fprintf(fid, '%s,%.8g,%s,%s,%s,%s,%s,%s,%.12g,%.12g,%.12g
-', ...
+            fprintf(fid, '%s,%.8g,%s,%s,%s,%s,%s,%s,%.12g,%.12g,%.12g\n', ...
                 csv_escape(arr(i).smooth), arr(i).thr, csv_escape(arr(i).T_norm1), ...
                 csv_escape(arr(i).T_norm2), csv_escape(arr(i).aggFun), ...
                 csv_escape(arr(i).colorAgg), csv_escape(arr(i).diss), ...
                 csv_escape(arr(i).File), vals(1), vals(2), vals(3));
         else
-            fprintf(fid, '%s,%s,%s,%s,%s,%s,%s,%.12g,%.12g,%.12g
-', ...
+            fprintf(fid, '%s,%s,%s,%s,%s,%s,%s,%.12g,%.12g,%.12g\n', ...
                 csv_escape(arr(i).smooth), csv_escape(arr(i).T_norm1), ...
                 csv_escape(arr(i).T_norm2), csv_escape(arr(i).aggFun), ...
                 csv_escape(arr(i).colorAgg), csv_escape(arr(i).diss), ...
@@ -671,18 +663,15 @@ end
 function write_summary_csv(fpath, summary)
     fid = fopen(fpath, 'w');
     if fid < 0
-        fprintf(2, 'Nao foi possivel escrever CSV: %s
-', fpath);
+        fprintf(2, 'Nao foi possivel escrever CSV: %s\n', fpath);
         return;
     end
 
-    fprintf(fid, 'METHOD,smooth,T_norm1,T_norm2,aggFun,colorAgg,diss,Prec_mean,Rec_mean,F_mean,Prec_med,Rec_med,F_med
-');
+    fprintf(fid, 'METHOD,smooth,T_norm1,T_norm2,aggFun,colorAgg,diss,Prec_mean,Rec_mean,F_mean,Prec_med,Rec_med,F_med\n');
 
     for i = 1:numel(summary)
         s = summary(i);
-        fprintf(fid, '%s,%s,%s,%s,%s,%s,%s,%.12g,%.12g,%.12g,%.12g,%.12g,%.12g
-', ...
+        fprintf(fid, '%s,%s,%s,%s,%s,%s,%s,%.12g,%.12g,%.12g,%.12g,%.12g,%.12g\n', ...
             csv_escape(s.METHOD), csv_escape(s.smooth), csv_escape(s.T_norm1), ...
             csv_escape(s.T_norm2), csv_escape(s.aggFun), csv_escape(s.colorAgg), ...
             csv_escape(s.diss), s.Prec_mean, s.Rec_mean, s.F_mean, ...
@@ -690,4 +679,17 @@ function write_summary_csv(fpath, summary)
     end
 
     fclose(fid);
+end
+
+function B = sortrows_desc(A, col)
+%SORTROWS_DESC Compatibilidade para Octave.
+% Ordena matriz A pela coluna col em ordem decrescente.
+
+    if isempty(A)
+        B = A;
+        return;
+    end
+
+    [~, idx] = sort(A(:, col), 'descend');
+    B = A(idx, :);
 end
